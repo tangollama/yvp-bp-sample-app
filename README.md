@@ -32,6 +32,8 @@ cp .env.example .env
 | `npm run preview` | Serve the built app |
 | `npm run build:embed` | Build the `<bp-video>` bundle to `dist-embed/` |
 
+`npm run build` inlines the real `VITE_YVP_APP_KEY` from `.env` into the JavaScript in `dist/`. That is normal for a client-side Vite app (the browser sends the key on every request), but it means `dist/` must not be shared or deployed publicly with your key in it. The `<bp-video>` bundle in `dist-embed/` contains no key; the embedding page supplies `app-key`.
+
 ## Embed
 
 ```html
@@ -50,9 +52,11 @@ cp .env.example .env
 | --- | --- | --- |
 | `ref` | USFM reference, e.g. `JHN.1` or `JHN.1.1-5` | Passage to find a video for |
 | `lang` | `en`, `es`, `pt`, `fr` | Defaults to `en` |
-| `variant` | `card`, `inline`, `compact` | Layout |
-| `show-text` | boolean attribute | Also show the Bible text, with its copyright attribution |
+| `variant` | `card`, `inline`, `compact` | Layout. `compact` is a one-line row (thumbnail + title) that opens the player beneath it |
+| `show-text` | boolean attribute | Also show the Bible text, with its copyright attribution. Works with every variant; with `compact` the text and attribution sit beneath the row |
 | `app-key` | your app key | Required |
+
+Every variant ends with a "Videos © BibleProject" credit. Bible text only appears when both the passage and its Bible (for the copyright line) load; if either fails, the text block is left out rather than shown without attribution.
 
 States the element can show: no matching video, license needed (links to the license page), missing `app-key`, and a busy message with a Retry button when rate limited.
 
