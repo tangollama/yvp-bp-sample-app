@@ -17,6 +17,16 @@ describe('stableKey', () => {
   it('falls back to the asset uuid', () => {
     expect(stableKey(handEdited, 'en')).toMatch(/^en:[0-9a-f-]{36}$/)
   })
+  it('returns null when no stable identifier exists', () => {
+    const bare: RawVideo = {
+      ...sixth,
+      share_url: 'https://www.bible.com/en/videos',
+      thumbnail: { url: 'https://cdn.youversion.com/video-images/TOKEN/thumb.jpg' },
+      playback_sources: [{ url: 'https://cdn.youversion.com/video-assets/TOKEN/playlist.m3u8', format: 'hls' }],
+    }
+    expect(stableKey(bare, 'en')).toBeNull()
+    expect(normalizeVideo(bare, 'en')).toBeNull()
+  })
   it('ignores the per-fetch id', () => {
     expect(stableKey({ ...sixth, id: 'different-id' }, 'en')).toBe(stableKey(sixth, 'en'))
   })
