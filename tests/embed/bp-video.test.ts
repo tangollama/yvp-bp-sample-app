@@ -101,6 +101,53 @@ describe('<bp-video>', () => {
     expect(t.indexOf('BSB attribution text')).toBeGreaterThan(t.indexOf('You shall not murder.'))
   })
 
+  it('omits verse text when the Bible (attribution) fails to load', async () => {
+    mockFetch({ extra: (url) => (/\/bibles\/\d+$/.test(url) ? new Response('boom', { status: 500 }) : undefined) })
+    const el = make({ ref: 'EXO.20.13', 'show-text': '', 'app-key': newKey() })
+    await waitFor(settled(el))
+    expect(text(el)).toContain('6th Commandment: Do Not Kill')
+    expect(text(el)).not.toContain('You shall not murder.')
+    expect(el.shadowRoot!.querySelector('.verse')).toBeNull()
+    expect(text(el)).toContain('Videos © BibleProject')
+  })
+
+  it('omits verse text when the passage fails to load', async () => {
+    mockFetch({ extra: (url) => (/\/passages\//.test(url) ? new Response('boom', { status: 500 }) : undefined) })
+    const el = make({ ref: 'EXO.20.13', 'show-text': '', 'app-key': newKey() })
+    await waitFor(settled(el))
+    expect(el.shadowRoot!.querySelector('.verse')).toBeNull()
+    expect(el.shadowRoot!.querySelector('.attr')).toBeNull()
+  })
+
+  it('compact with show-text renders verse, attribution and credit beneath the row', async () => {
+    mockFetch()
+    const el = make({ ref: 'EXO.20.13', variant: 'compact', 'show-text': '', 'app-key': newKey() })
+    await waitFor(settled(el))
+    const t = text(el)
+    expect(el.shadowRoot!.querySelector('.row')).toBeTruthy()
+    expect(t).toContain('You shall not murder.')
+    expect(t.indexOf('BSB attribution text')).toBeGreaterThan(t.indexOf('You shall not murder.'))
+    expect(t).toContain('Videos © BibleProject')
+  })
+
+  it('compact without show-text still shows the BibleProject credit', async () => {
+    mockFetch()
+    const el = make({ ref: 'EXO.20', variant: 'compact', 'app-key': newKey() })
+    await waitFor(settled(el))
+    expect(text(el)).toContain('Videos © BibleProject')
+    expect(el.shadowRoot!.querySelector('.verse')).toBeNull()
+  })
+
+  it('sends the trimmed app-key', async () => {
+    const { fn } = mockFetch()
+    const key = newKey()
+    const el = make({ ref: 'EXO.20', 'app-key': `  ${key}  ` })
+    await waitFor(settled(el))
+    const sent = (fn.mock.calls as any[]).map(([, init]) => init?.headers?.['X-YVP-App-Key'])
+    expect(sent.length).toBeGreaterThan(0)
+    expect(sent.every((k) => k === key)).toBe(true)
+  })
+
   it('shares one catalog request sequence per key, not across keys', async () => {
     const { calls } = mockFetch()
     const key = newKey()

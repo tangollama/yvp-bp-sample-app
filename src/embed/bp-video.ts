@@ -43,6 +43,8 @@ const CSS = `
 .row .thumb .play span::after{margin-left:3px;border-left-width:10px;border-top-width:6px;border-bottom-width:6px}
 .row .t{font-weight:600;font-size:.95rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .compact-player{margin-top:8px;border-radius:12px;overflow:hidden}
+.compact-meta{padding:0 8px}
+.compact-meta .credit{margin-top:6px}
 .msg{padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .msg p{margin:0}
 a{color:var(--accent)}
@@ -167,13 +169,12 @@ export class BpVideoElement extends HTMLElement {
   private async load(): Promise<void> {
     const mine = ++this.token
     const stale = () => mine !== this.token
-    if (!(this.getAttribute('app-key') ?? '').trim())
-      return this.message('<p>Missing app-key attribute</p>')
+    const appKey = (this.getAttribute('app-key') ?? '').trim()
+    if (!appKey) return this.message('<p>Missing app-key attribute</p>')
     this.paint(
       `<div class="wrap skel" aria-busy="true" aria-label="Loading video"><div class="media"></div><div class="l"></div><div class="l s"></div></div>`,
     )
 
-    const appKey = this.getAttribute('app-key') ?? ''
     const lang = this.language
     const target = parseRef(this.getAttribute('ref') ?? '')
     if (!target) return this.message('Missing or invalid <code>ref</code> (expected USFM, like JHN.3).')
@@ -196,11 +197,13 @@ export class BpVideoElement extends HTMLElement {
       if (stale()) return
 
       const label = formatRef(target, (b) => names[b] ?? b)
-      const verse = passage
-        ? `<p class="verse">${esc(passage.text)}</p><p class="attr">${esc(
-            bible?.attribution || `${bible?.abbreviation ?? ''}${bible ? ' · ' : ''}text provided by YouVersion`,
-          )}</p>`
-        : ''
+      // Bible text never shows without its attribution: need both passage and bible.
+      const verse =
+        passage && bible
+          ? `<p class="verse">${esc(passage.text)}</p><p class="attr">${esc(
+              bible.attribution || `${bible.abbreviation} · text provided by YouVersion`,
+            )}</p>`
+          : ''
 
       if (!hit) {
         const read = `https://www.bible.com/bible/${bibleId}/${clampForFetch(target)}`
@@ -269,7 +272,7 @@ export class BpVideoElement extends HTMLElement {
 
     if (variant === 'compact') {
       this.paint(
-        `<div class="row"><div class="thumb"><img src="${thumb}" alt="" loading="lazy"><button class="play" aria-label="Play ${esc(v.title)}"><span></span></button></div><div class="t">${esc(v.title)}</div></div><div data-slot></div>`,
+        `<div class="row"><div class="thumb"><img src="${thumb}" alt="" loading="lazy"><button class="play" aria-label="Play ${esc(v.title)}"><span></span></button></div><div class="t">${esc(v.title)}</div></div><div data-slot></div><div class="compact-meta">${verse}${credit}</div>`,
       )
       const slot = this.root.querySelector<HTMLElement>('[data-slot]')!
       const playBtn = this.root.querySelector<HTMLButtonElement>('.play')!
