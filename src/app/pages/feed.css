@@ -1,0 +1,374 @@
+/* ==========================================================================
+   Swipe feed (layout B): immersive, always-dark full-viewport overlay.
+   Uses the app's dark-mode palette regardless of color scheme so the
+   cards read the same in light and dark.
+   ========================================================================== */
+
+.feed {
+  --feed-bg: #0f1014;
+  --feed-card: #15171d;
+  --feed-ink: #f2ede4;
+  --feed-ink-2: #c9c3b8;
+  --feed-muted: #9a948a;
+  --feed-accent: #f08a55;
+  --feed-accent-hover: #f5a072;
+  --feed-accent-ink: #15171d;
+  --feed-chip-bg: #3a261c;
+  --feed-chip-ink: #f6b48f;
+  --feed-glass: rgba(255, 255, 255, 0.14);
+  --feed-bar-h: 56px;
+  --feed-col: 34rem;
+
+  position: fixed;
+  inset: 0;
+  z-index: 30; /* above the top bar (20), below the player sheet (50) */
+  color: var(--feed-ink);
+  background: var(--feed-bg);
+  color-scheme: dark;
+}
+
+/* ---------- Compact bar ---------- */
+
+.feed__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: calc(var(--feed-bar-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--space-4) 0;
+  background: linear-gradient(to bottom, rgba(15, 16, 20, 0.92), rgba(15, 16, 20, 0.6) 70%, transparent);
+  pointer-events: none;
+}
+
+.feed__bar > * {
+  pointer-events: auto;
+}
+
+.feed__back,
+.feed__version {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--step--1);
+  font-weight: 650;
+  color: var(--feed-ink);
+  background: var(--feed-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.feed__back {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feed__back:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.feed__version {
+  flex: none;
+  font-size: var(--step--2);
+  letter-spacing: 0.04em;
+  color: var(--feed-ink-2);
+}
+
+.feed__loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-5);
+  color: var(--feed-ink-2);
+  text-align: center;
+}
+
+/* ---------- Scroller ---------- */
+
+.feed__scroller {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.feed__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Card ---------- */
+
+.feed-card,
+.feed-end {
+  position: relative;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+}
+
+.feed-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(var(--feed-bar-h) + env(safe-area-inset-top));
+  background: var(--feed-card);
+}
+
+.feed-card__media {
+  position: relative;
+  width: 100%;
+  max-width: var(--feed-col);
+  aspect-ratio: 16 / 9;
+  flex: none;
+  background: #000;
+  cursor: pointer;
+}
+
+.feed-card__media .hls-video {
+  position: absolute;
+  inset: 0;
+}
+
+.feed-card__video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.feed-card__mute {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--step--2);
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.feed-card__mute:hover {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.feed-card__meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--feed-col);
+  min-height: 0;
+  padding: var(--space-4) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.feed-card__restart {
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-pill);
+  font-size: var(--step--2);
+  font-weight: 600;
+  color: var(--feed-ink-2);
+}
+
+.feed-card__tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.feed-card__chip {
+  display: inline-block;
+  max-width: 75%;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--step--2);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--feed-chip-ink);
+  background: var(--feed-chip-bg);
+}
+
+.feed-card__runtime {
+  font-size: var(--step--1);
+  color: var(--feed-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-card__title {
+  margin: var(--space-2) 0 var(--space-2);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--feed-ink);
+}
+
+.feed-card__scripture {
+  min-height: 0;
+}
+
+.feed-card__verse {
+  font-family: var(--font-scripture);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--feed-ink);
+  opacity: 0.94;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.feed-card__verse--loading {
+  height: calc(1.0625rem * 1.55 * 2);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+  background-size: 200% 100%;
+  animation: feed-shimmer 1.4s linear infinite;
+}
+
+@keyframes feed-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.feed-card__verse-error {
+  font-size: var(--step--1);
+  font-style: italic;
+  color: var(--feed-muted);
+}
+
+.feed-card__attribution {
+  margin-top: var(--space-2);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  color: var(--feed-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.feed-card__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  width: 100%;
+}
+
+.feed-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feed-btn--primary {
+  color: var(--feed-accent-ink);
+  background: var(--feed-accent);
+}
+
+.feed-btn--primary:hover {
+  background: var(--feed-accent-hover);
+}
+
+.feed-btn--secondary {
+  color: var(--feed-ink);
+  background: var(--feed-glass);
+}
+
+.feed-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.feed .btn:focus-visible,
+.feed-card__mute:focus-visible,
+.feed__back:focus-visible {
+  outline: 2px solid var(--feed-accent);
+  outline-offset: 2px;
+}
+
+.feed-card__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+  font-size: var(--step--2);
+  text-align: center;
+  color: var(--feed-muted);
+  animation: feed-nudge 2.4s var(--ease) infinite;
+}
+
+@keyframes feed-nudge {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- End card ---------- */
+
+.feed-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  background: var(--feed-card);
+}
+
+.feed-end__title {
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.feed-end .feed-card__actions {
+  max-width: 22rem;
+}
+
+/* Short viewports: keep the actions on screen. */
+@media (max-height: 640px) {
+  .feed-card__verse {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  .feed-card__title {
+    font-size: var(--step-0);
+  }
+}
