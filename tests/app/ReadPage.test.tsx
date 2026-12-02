@@ -86,4 +86,12 @@ describe('ReadPage', () => {
     expect(paths.some((p) => p.endsWith('/passages/GEN.50'))).toBe(true)
   })
 
+  it('shows the license message when the catalog is empty', async () => {
+    await renderAt('/read/JHN.3')
+    const empty = host.querySelector('.rail__empty')!
+    expect(empty.textContent).toContain('This app key has no BibleProject videos')
+    const a = empty.querySelector<HTMLAnchorElement>('a[href="https://platform.youversion.com/platform/licenses"]')!
+    expect(a.target).toBe('_blank')
+    expect(a.rel).toContain('noopener')
+  })
 })

@@ -10,12 +10,13 @@ import { __resetCatalogCache } from '../../src/api/catalog'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let passageOk = true
+let emptyCatalog = false
 let passageCalls: string[] = []
 
 function fakeFetch(url: string): Promise<Response> {
   const path = new URL(url).pathname.replace('/v1', '')
   const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
-  if (path === '/videos') return json(fixture)
+  if (path === '/videos') return json(emptyCatalog ? { data: [] } : fixture)
   if (/^\/bibles\/\d+\/books$/.test(path)) return json({ data: [] })
   if (/^\/bibles\/\d+$/.test(path)) return json({ id: 3034, abbreviation: 'BSB', copyright: '© Test Bible' })
   const passage = /\/passages\/(.+)$/.exec(path)
@@ -116,6 +117,7 @@ beforeEach(() => {
   __resetCatalogCache()
   localStorage.clear()
   passageOk = true
+  emptyCatalog = false
   passageCalls = []
   FakeIO.instances = []
   playing = new Set()
@@ -161,6 +163,25 @@ describe('FeedPage', () => {
     const half = cards().length / 2
     expect(cards()[half].textContent).toContain('You’ve seen these, starting over')
     expect(container.querySelector('.feed-end')).not.toBeNull()
+  })
+
+  it('continues past related videos through the rest of the catalog', async () => {
+    await ready('/feed/OBA.1') // no matches: whole catalog
+    const whole = cards().length
+    act(() => root.unmount())
+    root = createRoot(container)
+    FakeIO.instances = []
+    await ready('/feed/GEN.1') // related first, then the rest
+    expect(cards().length).toBe(whole)
+  })
+
+  it('explains the video license when the catalog is empty', async () => {
+    emptyCatalog = true
+    renderAt('/feed/GEN.1')
+    await waitFor(() => expect(container.textContent).toContain('This app key has no BibleProject videos'))
+    const a = container.querySelector<HTMLAnchorElement>('a[href="https://platform.youversion.com/platform/licenses"]')!
+    expect(a.target).toBe('_blank')
+    expect(a.rel).toContain('noopener')
   })
 
   it('mounts <video> only for active ±1 and plays only the active card', async () => {
@@ -259,14 +280,14 @@ describe('FeedPage', () => {
     expect(scrollOpts[scrollOpts.length - 1]?.behavior).toBe('auto')
   })
 
-  it('shows verse text with full attribution and links Read to the matched chapter', async () => {
+  it('shows verse text with full attribution and links Read to the matched verse', async () => {
     await ready('/feed/GEN.1')
     const first = cards()[0]
     expect(first.querySelector('.feed-card__chip')!.textContent).toBe('Genesis 1:26')
     await waitFor(() => expect(first.querySelector('.feed-card__verse')?.textContent).toBe('Synthetic verse text.'))
     expect(first.querySelector('.feed-card__attribution')!.textContent).toBe('© Test Bible')
     expect(new Set(passageCalls).size).toBeLessThanOrEqual(2)
-    expect(first.querySelector('a.feed-btn--secondary')!.getAttribute('href')).toBe('/read/GEN.1')
+    expect(first.querySelector('a.feed-btn--secondary')!.getAttribute('href')).toBe('/read/GEN.1.26')
   })
 
   it('falls back to the seed chapter for Read when a card has no passage', async () => {

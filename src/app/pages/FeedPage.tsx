@@ -4,9 +4,10 @@ import type { ParsedRef, Video } from '../../api/types'
 import { getPassage } from '../../api/bibles'
 import { clampForFetch, formatRef, parseRef, toUsfm } from '../../api/usfm'
 import { buildFeed, type FeedItem } from '../feedOrder'
-import { formatRuntime } from '../format'
+import { formatRuntime, readPath } from '../format'
 import ErrorState from '../components/ErrorState'
 import HlsVideo from '../components/HlsVideo'
+import NoLicense from '../components/NoLicense'
 import PlayerSheet from '../components/PlayerSheet'
 import { useLang } from '../state/LangContext'
 import './feed.css'
@@ -148,7 +149,10 @@ function Feed({ seed }: { seed: ParsedRef }) {
     return (
       <div className="state">
         <h2 className="state__title">No videos to show yet</h2>
-        <p className="state__detail">The video catalog for this language is empty.</p>
+        {/* buildFeed only returns [] for an empty catalog: the key lacks the video license. */}
+        <div className="state__detail">
+          <NoLicense />
+        </div>
         <Link className="btn btn--primary" to={chapterPath(seed)}>
           Back to {seedLabel}
         </Link>
@@ -352,7 +356,7 @@ function FeedCard({
           <button type="button" className="btn feed-btn feed-btn--primary" onClick={onWatch}>
             <span aria-hidden="true">▶</span> Watch full
           </button>
-          <Link className="btn feed-btn feed-btn--secondary" to={chapterPath(readRef)}>
+          <Link className="btn feed-btn feed-btn--secondary" to={readPath(readRef)}>
             Read {readLabel}
           </Link>
         </div>

@@ -3,6 +3,7 @@ import type { Video } from '../../api/types'
 import type { relatedVideos } from '../../api/match'
 import { parseRef } from '../../api/usfm'
 import { useLang } from '../state/LangContext'
+import NoLicense from './NoLicense'
 import VideoCard from './VideoCard'
 
 /**
@@ -18,7 +19,8 @@ export default function VideoRail({
   seed: string
   onPlay(v: Video): void
 }) {
-  const { bookName } = useLang()
+  const { bookName, catalog } = useLang()
+  const unlicensed = catalog !== null && catalog.length === 0
   const book = parseRef(seed)?.book
   const searchFor = book ? bookName(book) : seed
 
@@ -46,10 +48,16 @@ export default function VideoRail({
         </ul>
       ) : (
         <div className="rail__empty">
-          <p>No videos are tagged to this passage yet.</p>
-          <Link className="btn btn--ghost" to={`/search?q=${encodeURIComponent(searchFor)}`}>
-            Search videos about {searchFor}
-          </Link>
+          {unlicensed ? (
+            <NoLicense />
+          ) : (
+            <>
+              <p>No videos are tagged to this passage yet.</p>
+              <Link className="btn btn--ghost" to={`/search?q=${encodeURIComponent(searchFor)}`}>
+                Search videos about {searchFor}
+              </Link>
+            </>
+          )}
         </div>
       )}
     </aside>

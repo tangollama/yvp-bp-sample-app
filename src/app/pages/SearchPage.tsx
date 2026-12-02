@@ -8,6 +8,7 @@ import { formatRef, parseRef, toUsfm } from '../../api/usfm'
 import ErrorState from '../components/ErrorState'
 import PlayerSheet from '../components/PlayerSheet'
 import VideoCard from '../components/VideoCard'
+import { readPath } from '../format'
 import { useLang } from '../state/LangContext'
 
 type Result = Awaited<ReturnType<typeof searchAll>>
@@ -116,7 +117,7 @@ export default function SearchPage() {
 function VerseRow({ usfm }: { usfm: string }) {
   const { client, bibleId, bookName, bible } = useLang()
   const ref = parseRef(usfm)
-  const el = useRef<HTMLAnchorElement>(null)
+  const el = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   const [text, setText] = useState<string | null>(null)
   const [failure, setFailure] = useState<Error | null>(null)
@@ -154,39 +155,34 @@ function VerseRow({ usfm }: { usfm: string }) {
   }, [visible, bible, client, bibleId, usfm, attempt])
 
   const label = ref ? formatRef(ref, bookName) : usfm
-  const chapter = ref ? `${ref.book}.${ref.chapterStart ?? 1}` : null
-  const body = (
+  const content = (
     <>
       <span className="verse-row__ref">{label}</span>
       {text !== null ? (
         <span className="verse-row__text scripture">{text}</span>
-      ) : failure ? (
-        <span className="verse-row__text verse-row__text--muted">
-          {failure instanceof RateLimitError ? 'Busy' : 'Text unavailable'} —{' '}
-          <button
-            type="button"
-            className="verse-row__retry"
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              setAttempt((n) => n + 1)
-            }}
-          >
-            retry
-          </button>
-        </span>
-      ) : (
+      ) : failure ? null : (
         <span className="verse-row__skeleton" aria-hidden="true" />
       )}
     </>
   )
-  return chapter ? (
-    <Link ref={el} className="verse-row" to={`/read/${chapter}`}>
-      {body}
-    </Link>
-  ) : (
-    <a ref={el} className="verse-row">
-      {body}
-    </a>
+  // The row holds the link and, on failure, a sibling retry button (never a button inside a link).
+  return (
+    <div ref={el} className="verse-row">
+      {ref ? (
+        <Link className="verse-row__link" to={readPath(ref)}>
+          {content}
+        </Link>
+      ) : (
+        <span className="verse-row__link">{content}</span>
+      )}
+      {text === null && failure && (
+        <p className="verse-row__text verse-row__text--muted">
+          {failure instanceof RateLimitError ? 'Busy' : 'Text unavailable'} —{' '}
+          <button type="button" className="verse-row__retry" onClick={() => setAttempt((n) => n + 1)}>
+            retry
+          </button>
+        </p>
+      )}
+    </div>
   )
 }

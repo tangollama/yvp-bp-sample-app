@@ -4,6 +4,7 @@ import type { Lang } from '../../api/types'
 import { LANGS } from '../../api/config'
 import { APP_KEY, EMBED_BASE_URL } from '../env'
 import { useLang } from '../state/LangContext'
+import { LICENSES_URL } from '../components/NoLicense'
 import {
   VARIANTS,
   buildSnippet,
@@ -16,7 +17,6 @@ import {
 import './embed.css'
 
 const LANG_NAMES: Record<Lang, string> = { en: 'English', es: 'Español', pt: 'Português', fr: 'Français' }
-const LICENSES_URL = 'https://platform.youversion.com/platform/licenses'
 
 interface PreviewProps {
   ref_: string

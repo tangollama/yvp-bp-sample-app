@@ -74,6 +74,10 @@ describe('SearchPage verse rows', () => {
     expect(row().textContent).toContain('Busy')
     const retry = container.querySelector<HTMLButtonElement>('.verse-row__retry')!
     expect(retry).toBeTruthy()
+    // The retry button is a sibling of the row link, never nested inside it.
+    expect(retry.closest('a')).toBeNull()
+    expect(row().contains(retry)).toBe(true)
+    expect(row().querySelector('a')!.getAttribute('href')).toBe('/read/JHN.3.16')
     expect(container.querySelector('.attribution')?.textContent).toBe('© BSB')
     passageMode = 'ok'
     act(() => retry.click())

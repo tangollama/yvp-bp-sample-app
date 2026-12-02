@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRuntime, mergePassages } from '../../src/app/format'
+import { formatRuntime, mergePassages, readPath } from '../../src/app/format'
 import { parseRef } from '../../src/api/usfm'
 import type { ParsedRef } from '../../src/api/types'
 
@@ -40,5 +40,21 @@ describe('mergePassages', () => {
     const copy = structuredClone(input)
     mergePassages(input)
     expect(input).toEqual(copy)
+  })
+})
+
+describe('readPath', () => {
+  const r = (u: string) => parseRef(u) as ParsedRef
+  it('sends verse refs to the verse so the reader scrolls and highlights', () => {
+    expect(readPath(r('GEN.1.26'))).toBe('/read/GEN.1.26')
+    expect(readPath(r('JHN.3.16-18'))).toBe('/read/JHN.3.16-18')
+  })
+  it('a cross-chapter verse range goes to its first verse', () => {
+    expect(readPath(r('GEN.1.26-2.3'))).toBe('/read/GEN.1.26')
+  })
+  it('chapter and book refs go to the chapter', () => {
+    expect(readPath(r('EXO.20'))).toBe('/read/EXO.20')
+    expect(readPath(r('EXO.20-21'))).toBe('/read/EXO.20')
+    expect(readPath(r('OBA'))).toBe('/read/OBA.1')
   })
 })
