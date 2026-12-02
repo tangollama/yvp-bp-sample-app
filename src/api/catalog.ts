@@ -9,11 +9,12 @@ interface Page {
   next_page_token?: string | null
 }
 
-const inflight = new Map<Lang, Promise<Video[]>>()
+// Shared per Client (one client per app key), so one key's result never leaks to another.
+let inflight = new WeakMap<Client, Map<Lang, Promise<Video[]>>>()
 
 /** Test-only: forget the shared per-language promises. */
 export function __resetCatalogCache(): void {
-  inflight.clear()
+  inflight = new WeakMap()
 }
 
 async function fetchAll(client: Client, lang: Lang): Promise<Video[]> {
@@ -34,7 +35,10 @@ async function fetchAll(client: Client, lang: Lang): Promise<Video[]> {
 }
 
 export function loadCatalog(client: Client, lang: Lang, store?: Storage): Promise<Video[]> {
-  const shared = inflight.get(lang)
+  let perClient = inflight.get(client)
+  if (!perClient) inflight.set(client, (perClient = new Map()))
+  const map = perClient
+  const shared = map.get(lang)
   if (shared) return shared
   const key = `bpv:catalog:${lang}:v1`
   const p = (async () => {
@@ -44,9 +48,11 @@ export function loadCatalog(client: Client, lang: Lang, store?: Storage): Promis
     if (videos.length) safeSet(key, videos, store)
     return videos
   })()
-  inflight.set(lang, p)
-  p.catch(() => {
-    if (inflight.get(lang) === p) inflight.delete(lang)
-  })
+  map.set(lang, p)
+  const evict = () => {
+    if (map.get(lang) === p) map.delete(lang)
+  }
+  // Failures and empty results (unlicensed key / 204) are not memoized.
+  p.then((v) => v.length || evict(), evict)
   return p
 }

@@ -88,6 +88,25 @@ describe('loadCatalog', () => {
     expect(client.get).toHaveBeenCalledTimes(2)
   })
 
+  it('does not share across clients, but shares within one', async () => {
+    const c1 = pagedClient(twoPages())
+    const c2 = pagedClient(twoPages())
+    await loadCatalog(c1, 'en', throwingStore())
+    await loadCatalog(c2, 'en', throwingStore())
+    expect(c1.get).toHaveBeenCalled()
+    expect(c2.get).toHaveBeenCalled()
+    const n = c1.get.mock.calls.length
+    await loadCatalog(c1, 'en', throwingStore())
+    expect(c1.get.mock.calls.length).toBe(n)
+  })
+
+  it('does not memoize an empty result', async () => {
+    const client = pagedClient([null])
+    expect(await loadCatalog(client, 'en', memStore())).toEqual([])
+    expect(await loadCatalog(client, 'en', memStore())).toEqual([])
+    expect(client.get).toHaveBeenCalledTimes(2)
+  })
+
   it('does not share a failed promise', async () => {
     const bad = { get: vi.fn(async () => { throw new Error('x') }) } as any
     await expect(loadCatalog(bad, 'en', memStore())).rejects.toThrow()

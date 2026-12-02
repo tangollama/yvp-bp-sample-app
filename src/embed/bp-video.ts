@@ -167,6 +167,8 @@ export class BpVideoElement extends HTMLElement {
   private async load(): Promise<void> {
     const mine = ++this.token
     const stale = () => mine !== this.token
+    if (!(this.getAttribute('app-key') ?? '').trim())
+      return this.message('<p>Missing app-key attribute</p>')
     this.paint(
       `<div class="wrap skel" aria-busy="true" aria-label="Loading video"><div class="media"></div><div class="l"></div><div class="l s"></div></div>`,
     )
@@ -227,6 +229,7 @@ export class BpVideoElement extends HTMLElement {
   }
 
   private mountPlayer(host: ParentNode, v: Video, autoplay = true) {
+    this.stopPlayer()
     const media = host.querySelector<HTMLElement>('.media')!
     const video = media.querySelector('video')!
     let dead = false
@@ -269,7 +272,11 @@ export class BpVideoElement extends HTMLElement {
         `<div class="row"><div class="thumb"><img src="${thumb}" alt="" loading="lazy"><button class="play" aria-label="Play ${esc(v.title)}"><span></span></button></div><div class="t">${esc(v.title)}</div></div><div data-slot></div>`,
       )
       const slot = this.root.querySelector<HTMLElement>('[data-slot]')!
-      this.root.querySelector('.play')!.addEventListener('click', () => {
+      const playBtn = this.root.querySelector<HTMLButtonElement>('.play')!
+      playBtn.addEventListener('click', () => {
+        if (playBtn.disabled) return
+        playBtn.disabled = true
+        playBtn.hidden = true
         slot.innerHTML = `<div class="compact-player">${this.playerHtml(v)}</div>`
         this.mountPlayer(slot, v)
       })

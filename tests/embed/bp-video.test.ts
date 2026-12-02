@@ -4,6 +4,22 @@ import '../../src/embed/index'
 import { BpVideoElement } from '../../src/embed/bp-video'
 import { __resetCatalogCache } from '../../src/api/catalog'
 
+const hlsMock = vi.hoisted(() => ({ instances: [] as any[] }))
+vi.mock('hls.js', () => {
+  class FakeHls {
+    static isSupported = () => true
+    static Events = { ERROR: 'hlsError' }
+    handlers: Record<string, (e: any, d: any) => void> = {}
+    loaded = ''
+    destroy = vi.fn()
+    constructor() { hlsMock.instances.push(this) }
+    on(ev: string, fn: any) { this.handlers[ev] = fn }
+    loadSource(u: string) { this.loaded = u }
+    attachMedia() {}
+  }
+  return { default: FakeHls }
+})
+
 const raws = (fixture as any).data as any[]
 let keyN = 0
 const newKey = () => `test-key-${++keyN}`
@@ -85,7 +101,7 @@ describe('<bp-video>', () => {
     expect(t.indexOf('BSB attribution text')).toBeGreaterThan(t.indexOf('You shall not murder.'))
   })
 
-  it('shares one catalog request sequence across elements with the same key', async () => {
+  it('shares one catalog request sequence per key, not across keys', async () => {
     const { calls } = mockFetch()
     const key = newKey()
     const a = make({ ref: 'EXO.20', 'app-key': key })
@@ -93,6 +109,141 @@ describe('<bp-video>', () => {
     await waitFor(() => settled(a)() && settled(b)())
     expect(calls.filter((u) => u.includes('/videos')).length).toBe(1)
     expect(BpVideoElement.clientFor(key)).toBe(BpVideoElement.clientFor(key))
+
+    // A different key must run its own load (bypass the per-lang localStorage cache).
+    const spy = vi.spyOn(localStorage, 'getItem').mockReturnValue(null)
+    const c = make({ ref: 'EXO.20', 'app-key': newKey() })
+    await waitFor(settled(c))
+    spy.mockRestore()
+    expect(calls.filter((u) => u.includes('/videos')).length).toBe(2)
+  })
+
+  it('empty result for one key does not poison another key', async () => {
+    let empty = true
+    mockFetch({
+      videos: (lang) =>
+        empty
+          ? new Response(null, { status: 204 })
+          : new Response(JSON.stringify({ data: raws.map((r) => ({ ...r, language_tag: lang })) }), { status: 200 }),
+    })
+    const bad = make({ ref: 'EXO.20', 'app-key': newKey() })
+    await waitFor(() => text(bad).includes('license'))
+    empty = false
+    const good = make({ ref: 'EXO.20', 'app-key': newKey() })
+    await waitFor(() => text(good).includes('6th Commandment'))
+  })
+
+  it('missing app-key shows a message and makes no request', async () => {
+    const { fn } = mockFetch()
+    const el = make({ ref: 'EXO.20' })
+    await waitFor(() => text(el).includes('Missing app-key attribute'))
+    expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('newer ref wins when the older load resolves last', async () => {
+    let releaseFirst!: () => void
+    const gate = new Promise<void>((r) => (releaseFirst = r))
+    const { fn } = mockFetch()
+    const base = fn.getMockImplementation()!
+    // The first ref's passage fetch is held back.
+    let held = false
+    fn.mockImplementation(async (input: any, init?: any) => {
+      if (/passages\/EXO/.test(String(input)) && !held) {
+        held = true
+        await gate
+      }
+      return base(input, init)
+    })
+    const el = make({ ref: 'EXO.20', 'show-text': '', 'app-key': newKey() })
+    await waitFor(() => held)
+    el.setAttribute('ref', 'PSA.1')
+    await waitFor(() => text(el).includes('The Book of Psalms'))
+    releaseFirst()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(text(el)).toContain('The Book of Psalms')
+    expect(text(el)).not.toContain('6th Commandment')
+  })
+
+  it('disconnect while loading renders nothing afterwards', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    const { fn } = mockFetch()
+    const base = fn.getMockImplementation()!
+    let started = false
+    fn.mockImplementation(async (input: any, init?: any) => {
+      if (/\/books/.test(String(input))) {
+        started = true
+        await gate
+      }
+      return base(input, init)
+    })
+    const el = make({ ref: 'EXO.20', 'app-key': newKey() })
+    await waitFor(() => started)
+    el.remove()
+    release()
+    await new Promise((r) => setTimeout(r, 30))
+    expect(el.shadowRoot!.querySelector('[aria-busy]')).toBeTruthy() // still skeleton
+    expect(text(el)).not.toContain('6th Commandment')
+  })
+
+  it('card play wires hls to the video URL; fatal error shows Video unavailable', async () => {
+    mockFetch()
+    hlsMock.instances.length = 0
+    ;(window as any).MediaSource = class {}
+    const el = make({ ref: 'EXO.20', 'app-key': newKey() })
+    await waitFor(settled(el))
+    ;(el.shadowRoot!.querySelector('.play') as HTMLElement).click()
+    await waitFor(() => hlsMock.instances.length === 1)
+    const hls = hlsMock.instances[0]
+    expect(hls.loaded).toMatch(/^https:\/\/.*\.m3u8/)
+    hls.handlers.hlsError({}, { fatal: false })
+    expect(text(el)).not.toContain('Video unavailable')
+    hls.handlers.hlsError({}, { fatal: true, details: 'x' })
+    expect(text(el)).toContain('Video unavailable')
+    expect(hls.destroy).toHaveBeenCalled()
+  })
+
+  it('compact double click makes one player; disconnect destroys it', async () => {
+    mockFetch()
+    hlsMock.instances.length = 0
+    ;(window as any).MediaSource = class {}
+    const el = make({ ref: 'EXO.20', variant: 'compact', 'app-key': newKey() })
+    await waitFor(settled(el))
+    const btn = el.shadowRoot!.querySelector('.play') as HTMLButtonElement
+    btn.click()
+    btn.click()
+    await waitFor(() => hlsMock.instances.length >= 1)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(hlsMock.instances.length).toBe(1)
+    expect(el.shadowRoot!.querySelectorAll('video').length).toBe(1)
+    el.remove()
+    expect(hlsMock.instances[0].destroy).toHaveBeenCalled()
+  })
+
+  it('attribution falls back on a non-English element', async () => {
+    mockFetch({
+      extra: (url) =>
+        /\/bibles\/128$/.test(url)
+          ? new Response(JSON.stringify({ id: 128, abbreviation: 'NVI-S', copyright: null, promotional_content: null }), { status: 200 })
+          : undefined,
+    })
+    const el = make({ ref: 'EXO.20.13', lang: 'es', 'show-text': '', 'app-key': newKey() })
+    await waitFor(settled(el))
+    expect(text(el)).toContain('NVI-S · text provided by YouVersion')
+  })
+
+  it('renders a hostile title as text, not markup', async () => {
+    mockFetch({
+      videos: () =>
+        new Response(
+          JSON.stringify({ data: [{ ...raws[0], title: '<img src=x onerror=alert(1)>' }] }),
+          { status: 200 },
+        ),
+    })
+    const el = make({ ref: 'EXO.20', 'app-key': newKey() })
+    await waitFor(settled(el))
+    expect(text(el)).toContain('<img src=x onerror=alert(1)>')
+    expect([...el.shadowRoot!.querySelectorAll('img')].every((i) => i.getAttribute('src') !== 'x')).toBe(true)
   })
 
   it('lang=fr with no matching French video says so and links Bible.com', async () => {
