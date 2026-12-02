@@ -9,6 +9,7 @@ interface UnifiedResponse {
 }
 
 const MAX_VERSES = 10
+const MAX_VIDEO_LOOKUPS = 10
 
 export async function searchAll(
   client: Client,
@@ -17,6 +18,8 @@ export async function searchAll(
   lang: Lang,
   bibleId: number,
 ): Promise<{ ref?: ParsedRef; videos: Video[]; verses: { usfm: string }[] }> {
+  query = query.trim()
+  if (!query) return { videos: [], verses: [] }
   const ref = parseHumanRef(query)
   if (ref) return { ref, videos: [], verses: [] }
 
@@ -37,7 +40,7 @@ export async function searchAll(
   })
 
   const unifiedVideos = unified.then(async (u) => {
-    const ids = (u?.videos ?? []).map((v) => v.id)
+    const ids = [...new Set((u?.videos ?? []).map((v) => v.id))].slice(0, MAX_VIDEO_LOOKUPS)
     const raws = await Promise.allSettled(
       ids.map((id) => client.get<RawVideo>(`/videos/${encodeURIComponent(id)}`, { lang })),
     )
@@ -55,6 +58,9 @@ export async function searchAll(
   })
 
   const [u, uv, tv] = await Promise.allSettled([unified, unifiedVideos, titleVideos])
+
+  // Both network sources down: surface the error instead of a fake empty result.
+  if (u.status === 'rejected' && tv.status === 'rejected') throw u.reason
 
   const seen = new Set<string>()
   const videos: Video[] = []
