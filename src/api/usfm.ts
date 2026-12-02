@@ -71,7 +71,9 @@ function span(r: ParsedRef): [Pos, Pos] {
     [ce, r.verseEnd ?? INF],
   ]
 }
-const cmp = (a: Pos, b: Pos) => a[0] - b[0] || a[1] - b[1]
+// Explicit comparison: INF - INF would be NaN, so never subtract the verse terms.
+const cmp = (a: Pos, b: Pos) =>
+  a[0] !== b[0] ? (a[0] < b[0] ? -1 : 1) : a[1] === b[1] ? 0 : a[1] < b[1] ? -1 : 1
 
 export function refContains(outer: ParsedRef, inner: ParsedRef): boolean {
   if (outer.book !== inner.book) return false

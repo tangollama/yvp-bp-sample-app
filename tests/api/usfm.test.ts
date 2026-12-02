@@ -75,6 +75,14 @@ describe('overlap and containment', () => {
     expect(refContains(parseRef('PSA.23.1')!, parseRef('PSA')!)).toBe(false)
     expect(refContains(parseRef('GEN.1')!, parseRef('GEN.2.1')!)).toBe(false)
   })
+  it('is reflexive for whole-chapter and whole-book refs', () => {
+    expect(refContains(parseRef('GEN.1')!, parseRef('GEN.1')!)).toBe(true)
+    expect(refContains(parseRef('PSA.23')!, parseRef('PSA.23')!)).toBe(true)
+    expect(refContains(parseRef('PSA')!, parseRef('PSA')!)).toBe(true)
+    expect(refContains(parseRef('GEN.1')!, parseRef('GEN.1.5')!)).toBe(true)
+    expect(refsOverlap(parseRef('GEN.1')!, parseRef('GEN.1')!)).toBe(true)
+    expect(refsOverlap(parseRef('PSA')!, parseRef('PSA')!)).toBe(true)
+  })
 })
 
 describe('BOOKS', () => {
