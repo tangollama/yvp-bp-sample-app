@@ -7,14 +7,12 @@ export interface FeedItem {
   matched?: ParsedRef
 }
 
-const FALLBACK_COUNT = 20
-
 /**
  * Feed order for a seed passage, deduped by video key:
  * 1. related videos scoring >= 2 (best first),
  * 2. score-1 videos (same book, different chapter),
- * 3. if still empty, the first 20 catalog videos.
- * Never empty when the catalog is non-empty.
+ * 3. the rest of the catalog, in catalog order (no `matched`).
+ * Never empty when the catalog is non-empty. The page repeats it once.
  */
 export function buildFeed(catalog: Video[], seed: ParsedRef): FeedItem[] {
   const related = relatedVideos(catalog, seed)
@@ -30,11 +28,6 @@ export function buildFeed(catalog: Video[], seed: ParsedRef): FeedItem[] {
     out.push(item)
   }
   for (const { video, matched } of ordered) push({ video, matched })
-  if (out.length === 0) {
-    for (const video of catalog) {
-      if (out.length >= FALLBACK_COUNT) break
-      push({ video })
-    }
-  }
+  for (const video of catalog) push({ video })
   return out
 }

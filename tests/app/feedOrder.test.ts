@@ -34,8 +34,20 @@ describe('buildFeed', () => {
     const keys = buildFeed(catalog, ref('EXO.20')).map((i) => i.video.key)
     expect(keys.slice(0, 3)).toEqual(['exo-20-verse', 'exo-20-chapter', 'exo-book'])
     // Within the score-1 tier, relatedVideos' specificity order applies (smaller tag first).
-    expect(keys.slice(3)).toEqual(['exo-far', 'exo-other-chapter'])
-    expect(keys).not.toContain('gen-only')
+    expect(keys.slice(3, 5)).toEqual(['exo-far', 'exo-other-chapter'])
+  })
+
+  it('then continues with the rest of the catalog in catalog order, unmatched', () => {
+    const out = buildFeed(catalog, ref('EXO.20'))
+    expect(out.map((i) => i.video.key)).toEqual([
+      'exo-20-verse',
+      'exo-20-chapter',
+      'exo-book',
+      'exo-far',
+      'exo-other-chapter',
+      'gen-only',
+    ])
+    expect(out[5].matched).toBeUndefined()
   })
 
   it('carries the matched ref for each related item', () => {
@@ -50,11 +62,11 @@ describe('buildFeed', () => {
     expect(keys).toContain('exo-20-verse')
   })
 
-  it('falls back to the first 20 catalog videos when nothing matches', () => {
+  it('uses the whole catalog in catalog order when nothing matches', () => {
     const many = Array.from({ length: 30 }, (_, i) => vid(`gen-${i}`, ['GEN.1.1']))
     const out = buildFeed(many, ref('OBA.1'))
-    expect(out).toHaveLength(20)
-    expect(out.map((i) => i.video.key)).toEqual(many.slice(0, 20).map((v) => v.key))
+    expect(out).toHaveLength(30)
+    expect(out.map((i) => i.video.key)).toEqual(many.map((v) => v.key))
     expect(out.every((i) => i.matched === undefined)).toBe(true)
   })
 
