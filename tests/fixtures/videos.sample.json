@@ -1,0 +1,233 @@
+{
+  "data": [
+    {
+      "id": "ID-52919",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "6th Commandment: Do Not Kill",
+      "description": "Most contemporary English translations of the 6th Commandment read, “You shall not murder.” But the Hebrew word used in the commandment refers to ending a life, unrelated to purpose or premeditation. Why does God choose such a broad prohibition?",
+      "passage_ids": [
+        "EXO.20.13",
+        "NUM.35.6",
+        "NUM.35.7",
+        "NUM.35.8",
+        "NUM.35.9",
+        "NUM.35.10",
+        "NUM.35.11",
+        "NUM.35.12",
+        "NUM.35.13",
+        "NUM.35.14",
+        "NUM.35.15",
+        "NUM.35.16",
+        "NUM.35.17",
+        "NUM.35.18",
+        "NUM.35.19",
+        "NUM.35.20",
+        "NUM.35.21",
+        "NUM.35.22",
+        "NUM.35.23",
+        "NUM.35.24",
+        "NUM.35.25",
+        "NUM.35.26",
+        "NUM.35.27",
+        "NUM.35.28",
+        "NUM.35.29",
+        "NUM.35.30",
+        "NUM.35.31",
+        "NUM.35.32",
+        "NUM.35.33",
+        "NUM.35.34"
+      ],
+      "language_tag": "en",
+      "runtime": 222,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/delivery/images/46537f8b-cb06-420a-8308-0e381122495e.jpg",
+        "width": 1280,
+        "height": 720
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/delivery/videos/514c3e04-552d-4623-bf30-2b283b3877fe/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/delivery/videos/b581a735-a392-48f6-becb-5e748a0aa766/preview.mp4",
+          "format": "mp4"
+        }
+      ],
+      "share_url": "https://www.bible.com/en/videos/52919"
+    },
+    {
+      "id": "ID-47604",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "The Book of Psalms",
+      "description": "When we take the time to learn how to read biblical poetry well, it can bring the entire story of the Bible into clearer focus.",
+      "passage_ids": [
+        "PSA",
+        "PSA.1",
+        "PSA.119",
+        "PSA.42",
+        "PSA.73",
+        "PSA.90",
+        "PSA.107"
+      ],
+      "language_tag": "en",
+      "runtime": 329,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/legacy/videos/thumbnails/47604/en.jpg",
+        "width": 640,
+        "height": 360
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/legacy/videos/videos/47604/en/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [],
+      "share_url": "https://www.bible.com/en/videos/47604"
+    },
+    {
+      "id": "ID-25058",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "Plot",
+      "description": "Can ignoring plot sequences lead to distorted interpretations of biblical stories? Learn how to better understand plot in biblical narrative.",
+      "passage_ids": null,
+      "language_tag": "en",
+      "runtime": 294,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/delivery/images/004c4562-af4d-4344-90ba-ac7ba3e107bf.jpg",
+        "width": 1280,
+        "height": 720
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/legacy/videos/videos/25058/en/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [],
+      "share_url": "https://www.bible.com/en/videos/25058"
+    },
+    {
+      "id": "ID-45404",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "En la Tierra como en el Cielo",
+      "description": "El Sermón del Monte es una colección de las enseñanzas más famosas de Jesús en la Biblia. En esta introducción a la serie descubrirás su significado y propósito.",
+      "passage_ids": [
+        "MAT.5",
+        "MAT.6",
+        "MAT.7"
+      ],
+      "language_tag": "es",
+      "runtime": 366,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/legacy/videos/thumbnails/45404/es.jpg",
+        "width": 640,
+        "height": 360
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/legacy/videos/videos/45404/es/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [],
+      "share_url": "https://www.bible.com/es/videos/45404"
+    },
+    {
+      "id": "ID-25213",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "The Story of the Bible",
+      "description": "What is the one unified story woven throughout all the books of the Bible? Watch and explore what it's about in this short overview of the main storyline.",
+      "passage_ids": [
+        "GEN.1.26",
+        "GEN.1.27",
+        "GEN.1.28",
+        "GEN.3",
+        "GEN.11",
+        "GEN.12",
+        "MAT.4",
+        "REV.22"
+      ],
+      "language_tag": "en",
+      "runtime": 317,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/delivery/images/0e3fd7cd-d597-41c0-a2d8-3478cf097cc0.jpg",
+        "width": 1280,
+        "height": 720
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/legacy/videos/videos/25213/en/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [],
+      "share_url": "https://www.bible.com/en/videos/25213"
+    },
+    {
+      "id": "ID-25002",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "Literary Styles",
+      "description": "To better understand the Bible, we have to first learn to recognize the different literary styles used by the biblical authors.",
+      "passage_ids": [
+        "1SA.17"
+      ],
+      "language_tag": "en",
+      "runtime": 288,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/delivery/images/de0ddf84-3c39-45ca-a727-4b61651043ee.jpg",
+        "width": 1280,
+        "height": 720
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/legacy/videos/videos/25002/en/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [],
+      "share_url": "https://www.bible.com/en/videos/25002"
+    },
+    {
+      "id": "ID-hand-edited",
+      "organization_id": "6a4552c4-96eb-4df9-aa89-b2cae8db310d",
+      "title": "The Story of the Bible (hand-edited: no legacy path)",
+      "description": "What is the one unified story woven throughout all the books of the Bible? Watch and explore what it's about in this short overview of the main storyline.",
+      "passage_ids": [
+        "GEN.1.26",
+        "GEN.1.27",
+        "GEN.1.28",
+        "GEN.3",
+        "GEN.11",
+        "GEN.12",
+        "MAT.4",
+        "REV.22"
+      ],
+      "language_tag": "en",
+      "runtime": 317,
+      "orientation": "landscape",
+      "thumbnail": {
+        "url": "https://cdn.youversion.com/video-images/TOKEN/delivery/images/0e3fd7cd-d597-41c0-a2d8-3478cf097cc0.jpg",
+        "width": 1280,
+        "height": 720
+      },
+      "playback_sources": [
+        {
+          "url": "https://cdn.youversion.com/video-assets/TOKEN/delivery/videos/9d1c7a2e-5b3f-4c8a-8e61-2f4b7c9a0d13/playlist.m3u8",
+          "format": "hls"
+        }
+      ],
+      "playback_preview_sources": [],
+      "share_url": "https://www.bible.com/en/videos"
+    }
+  ]
+}
