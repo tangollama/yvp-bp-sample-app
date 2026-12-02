@@ -31,11 +31,16 @@ export default function FeedPage() {
   return <Feed key={`${lang}:${ref}`} seed={parsed} />
 }
 
+const SETTLE_MS = 150
+
 const chapterPath = (r: ParsedRef) => `/read/${r.book}.${r.chapterStart ?? 1}`
 
 function Feed({ seed }: { seed: ParsedRef }) {
   const { client, bibleId, catalog, error, reload, bookName, bible } = useLang()
   const [active, setActive] = useState(0)
+  // `active` follows the scroll; `settled` trails it by SETTLE_MS so cards passed during a
+  // fling or a jump never mount video or fetch verse text.
+  const [settled, setSettled] = useState(0)
   const [muted, setMuted] = useState(true)
   const [playing, setPlaying] = useState<Video | null>(null)
   const [verses, setVerses] = useState<Record<string, VerseEntry>>({})
@@ -82,9 +87,15 @@ function Feed({ seed }: { seed: ParsedRef }) {
   }, [slots])
 
   // Verse text for the visible card and the next one only.
+  useEffect(() => {
+    if (settled === active) return
+    const t = setTimeout(() => setSettled(active), SETTLE_MS)
+    return () => clearTimeout(t)
+  }, [active, settled])
+
   const requested = useRef(new Set<string>())
   useEffect(() => {
-    for (const i of [active, active + 1]) {
+    for (const i of [settled, settled + 1]) {
       const usfm = slots[i]?.usfm
       if (!usfm) continue
       const key = `${bibleId}:${usfm}`
@@ -94,18 +105,27 @@ function Feed({ seed }: { seed: ParsedRef }) {
       getPassage(client, bibleId, usfm).then(
         (p) => {
           const text = (p.text ?? '').trim()
+          if (!text) requested.current.delete(key)
           setVerses((v) => ({ ...v, [key]: text ? { text } : { error: true } }))
         },
-        () => setVerses((v) => ({ ...v, [key]: { error: true } })),
+        () => {
+          // Forget the failure so revisiting the card retries.
+          requested.current.delete(key)
+          setVerses((v) => ({ ...v, [key]: { error: true } }))
+        },
       )
     }
-  }, [active, slots, client, bibleId])
+  }, [settled, slots, client, bibleId])
 
+  const activeRef = useRef(active)
+  activeRef.current = active
   const scrollToIndex = useCallback((i: number) => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-feed-index="${i}"]`)
     if (!el) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    // Jumps of more than one card are instant, so the cards in between never become active.
+    const far = Math.abs(i - activeRef.current) > 1
+    el.scrollIntoView({ behavior: reduce || far ? 'auto' : 'smooth', block: 'start' })
   }, [])
 
   // Arrow keys and PageUp/PageDown move one card.
@@ -161,8 +181,8 @@ function Feed({ seed }: { seed: ParsedRef }) {
                 index={i}
                 setSize={slots.length}
                 slot={slot}
-                near={Math.abs(i - active) <= 1}
-                isPlaying={i === active && !playing}
+                near={Math.abs(i - settled) <= 1}
+                isPlaying={i === settled && i === active && !playing}
                 muted={muted}
                 onToggleMute={() => setMuted((m) => !m)}
                 onAutoplayBlocked={() => setMuted(true)}
@@ -266,6 +286,7 @@ function FeedCard({
     <article
       className="feed-card"
       data-feed-index={index}
+      data-usfm={slot.usfm}
       aria-posinset={index + 1}
       aria-setsize={setSize}
       aria-labelledby={titleId}
@@ -321,7 +342,7 @@ function FeedCard({
               <p className="feed-card__verse-error">Verse text unavailable</p>
             )}
             {verse !== 'loading' && 'text' in verse && (
-              <p className="feed-card__attribution" title={attribution}>
+              <p className="feed-card__attribution">
                 {attribution}
               </p>
             )}
