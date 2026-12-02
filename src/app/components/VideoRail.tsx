@@ -1,19 +1,24 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Video } from '../../api/types'
 import type { relatedVideos } from '../../api/match'
 import { parseRef } from '../../api/usfm'
 import { useLang } from '../state/LangContext'
-import PlayerSheet from './PlayerSheet'
 import VideoCard from './VideoCard'
 
 /**
  * Videos related to `seed` (a USFM ref). Horizontal strip below 900px,
- * sticky right column at 900px and up. Owns its PlayerSheet.
+ * sticky right column at 900px and up. The page owns the PlayerSheet.
  */
-export default function VideoRail({ items, seed }: { items: ReturnType<typeof relatedVideos>; seed: string }) {
+export default function VideoRail({
+  items,
+  seed,
+  onPlay,
+}: {
+  items: ReturnType<typeof relatedVideos>
+  seed: string
+  onPlay(v: Video): void
+}) {
   const { bookName } = useLang()
-  const [playing, setPlaying] = useState<Video | null>(null)
   const book = parseRef(seed)?.book
   const searchFor = book ? bookName(book) : seed
 
@@ -35,7 +40,7 @@ export default function VideoRail({ items, seed }: { items: ReturnType<typeof re
         <ul className="rail__list">
           {items.map(({ video, matched }) => (
             <li key={video.key}>
-              <VideoCard video={video} matched={matched} onPlay={setPlaying} />
+              <VideoCard video={video} matched={matched} onPlay={onPlay} />
             </li>
           ))}
         </ul>
@@ -47,7 +52,6 @@ export default function VideoRail({ items, seed }: { items: ReturnType<typeof re
           </Link>
         </div>
       )}
-      <PlayerSheet video={playing} onClose={() => setPlaying(null)} />
     </aside>
   )
 }
