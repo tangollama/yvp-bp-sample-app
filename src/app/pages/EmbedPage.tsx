@@ -8,6 +8,7 @@ import {
   VARIANTS,
   buildSnippet,
   firstOtherLang,
+  nextGoodRef,
   reconcileCompare,
   resolvePassage,
   type Variant,
@@ -62,7 +63,7 @@ export default function EmbedPage() {
   const [compare, setCompare] = useState<Lang>(() => firstOtherLang(appLang))
   const [variant, setVariant] = useState<Variant>('card')
   const [showText, setShowText] = useState(true)
-  const [copied, setCopied] = useState(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const snippetRef = useRef<HTMLPreElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>()
 
@@ -71,8 +72,7 @@ export default function EmbedPage() {
 
   const onPassage = (value: string) => {
     setText(value)
-    const r = resolvePassage(value)
-    if (r.ok) setRef(r.usfm) // invalid input keeps the last good preview
+    setRef((last) => nextGoodRef(value, last)) // invalid input keeps the last good preview
   }
 
   const onLang = (next: Lang) => {
@@ -84,19 +84,25 @@ export default function EmbedPage() {
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
+  const selectSnippet = (): boolean => {
+    const pre = snippetRef.current
+    if (!pre) return false
+    const range = document.createRange()
+    range.selectNodeContents(pre)
+    const sel = window.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
+    return true
+  }
+
   const onCopy = async () => {
     let ok = false
     try {
       await navigator.clipboard.writeText(snippet)
       ok = true
     } catch {
-      const pre = snippetRef.current
-      if (pre) {
-        const range = document.createRange()
-        range.selectNodeContents(pre)
-        const sel = window.getSelection()
-        sel?.removeAllRanges()
-        sel?.addRange(range)
+      // Clipboard API unavailable or denied: select the text and try the legacy path.
+      if (selectSnippet()) {
         try {
           ok = document.execCommand('copy')
         } catch {
@@ -104,10 +110,13 @@ export default function EmbedPage() {
         }
       }
     }
+    clearTimeout(timer.current)
     if (ok) {
-      setCopied(true)
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setCopied(false), 2000)
+      setCopyState('copied')
+      timer.current = setTimeout(() => setCopyState('idle'), 2000)
+    } else {
+      selectSnippet()
+      setCopyState('failed')
     }
   }
 
@@ -200,13 +209,21 @@ export default function EmbedPage() {
         <div className="embed-snippet__bar">
           <h2 className="embed-preview__title">Your snippet</h2>
           <button type="button" className="btn btn--primary" onClick={onCopy}>
-            {copied ? 'Copied' : 'Copy'}
+            {copyState === 'copied' ? 'Copied' : 'Copy'}
           </button>
         </div>
         <pre className="embed-snippet__code" ref={snippetRef} data-testid="embed-snippet">
           <code>{snippet}</code>
         </pre>
-        <p className="embed-snippet__hint" aria-live="polite">
+        <span role="status" className="visually-hidden">
+          {copyState === 'copied' ? 'Copied to clipboard' : copyState === 'failed' ? 'Press Ctrl/Cmd+C to copy' : ''}
+        </span>
+        {copyState === 'failed' && (
+          <p className="field__error" aria-hidden="true">
+            Press Ctrl/Cmd+C to copy
+          </p>
+        )}
+        <p className="embed-snippet__hint">
           Build the script with <code>npm run build:embed</code> and host <code>dist-embed/</code> at that URL.
         </p>
         <p className="embed-snippet__note">

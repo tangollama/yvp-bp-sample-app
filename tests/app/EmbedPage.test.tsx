@@ -113,4 +113,37 @@ describe('EmbedPage', () => {
     expect([...cmp.options].map((o) => o.value)).toEqual(['en', 'pt', 'fr'])
     expect(host.querySelectorAll('bp-video')[1].getAttribute('lang')).toBe('en')
   })
+
+  describe('copy', () => {
+    const click = async () => {
+      const btn = [...host.querySelectorAll('button')].find((b) => /^(Copy|Copied)$/.test(b.textContent ?? ''))!
+      await act(async () => btn.click())
+      return btn
+    }
+    afterEach(() => vi.useRealTimers())
+
+    it('shows Copied, announces it, then clears after the timer', async () => {
+      vi.useFakeTimers()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      await render()
+      const btn = await click()
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('YOUR_APP_KEY'))
+      expect(btn.textContent).toBe('Copied')
+      expect(host.querySelector('[role="status"]')!.textContent).toBe('Copied to clipboard')
+      await act(async () => vi.advanceTimersByTime(2100))
+      expect(btn.textContent).toBe('Copy')
+      expect(host.querySelector('[role="status"]')!.textContent).toBe('')
+    })
+
+    it('shows a manual-copy message when every method fails', async () => {
+      const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      document.execCommand = vi.fn(() => false)
+      await render()
+      const btn = await click()
+      expect(btn.textContent).toBe('Copy')
+      expect(host.querySelector('[role="status"]')!.textContent).toBe('Press Ctrl/Cmd+C to copy')
+    })
+  })
 })
