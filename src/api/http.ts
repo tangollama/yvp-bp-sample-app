@@ -11,9 +11,11 @@ export class ApiError extends Error {
 }
 
 export class RateLimitError extends ApiError {
-  constructor(message = 'Rate limit exceeded') {
+  cause?: unknown
+  constructor(message = 'Rate limit exceeded', cause?: unknown) {
     super(429, message)
     this.name = 'RateLimitError'
+    if (cause !== undefined) this.cause = cause
   }
 }
 
@@ -26,8 +28,12 @@ export interface Client {
    * A key that already ends in `[]` is used as-is (no second `[]`).
    * Identical calls (same lang + path + sorted query) share one promise,
    * in flight and after resolving; rejected promises are evicted.
-   * Resolves `null` on 204. On 429 waits `Retry-After` seconds (default 1s)
-   * and retries once, then rejects `RateLimitError`.
+   * Resolves `null` on 204. On 429 waits `Retry-After` seconds (default 1s,
+   * capped at 10s) and retries once, then rejects `RateLimitError`.
+   * A rejected fetch (not AbortError) is treated as a possible rate limit:
+   * real 429s carry no CORS headers, so the browser surfaces them as a
+   * `TypeError`. Waits 1s, retries once, then rejects `RateLimitError`
+   * with the original error as `cause`.
    */
   get<T>(
     path: string,
@@ -36,6 +42,11 @@ export interface Client {
 }
 
 const DEFAULT_RETRY_AFTER_S = 1
+const MAX_RETRY_AFTER_S = 10
+
+function isAbortError(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'AbortError'
+}
 
 export function createClient(opts: {
   appKey: string
@@ -64,7 +75,16 @@ export function createClient(opts: {
     const headers: Record<string, string> = { [APP_KEY_HEADER]: opts.appKey }
     if (lang) headers['Accept-Language'] = lang
     for (let attempt = 0; ; attempt++) {
-      const res = await fetchImpl(url, { headers })
+      let res: Response
+      try {
+        res = await fetchImpl(url, { headers })
+      } catch (e) {
+        // A 429 without CORS headers rejects as a TypeError ("Failed to fetch").
+        if (isAbortError(e)) throw e
+        if (attempt >= 1) throw new RateLimitError(undefined, e)
+        await sleep(DEFAULT_RETRY_AFTER_S * 1000)
+        continue
+      }
       if (res.status === 204) return null
       if (res.status === 429) {
         // Body is plain text; never parse it as JSON.
@@ -73,7 +93,7 @@ export function createClient(opts: {
         const secs = res.headers.get('Retry-After') !== null && Number.isFinite(raw) && raw >= 0
           ? raw
           : DEFAULT_RETRY_AFTER_S
-        await sleep(secs * 1000)
+        await sleep(Math.min(secs, MAX_RETRY_AFTER_S) * 1000)
         continue
       }
       if (!res.ok) throw new ApiError(res.status)

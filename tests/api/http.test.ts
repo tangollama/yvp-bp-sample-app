@@ -96,4 +96,39 @@ describe('http client', () => {
     await client.get('/x', { query: { b: '2', a: '1' } })
     expect(f).toHaveBeenCalledTimes(1)
   })
+
+  it('fetch rejects twice (CORS-less 429): sleeps 1s once, then RateLimitError with cause', async () => {
+    const boom = new TypeError('Failed to fetch')
+    const f = vi.fn().mockRejectedValueOnce(boom).mockRejectedValueOnce(boom)
+    const { client, sleep } = mk(f)
+    const err: any = await client.get('/x').catch((e) => e)
+    expect(err).toBeInstanceOf(RateLimitError)
+    expect(err.cause).toBe(boom)
+    expect(sleep).toHaveBeenCalledTimes(1)
+    expect(sleep).toHaveBeenCalledWith(1000)
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+
+  it('fetch rejects once then 200: resolves data', async () => {
+    const f = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(res(200, { ok: 1 }))
+    const { client, sleep } = mk(f)
+    expect(await client.get('/x')).toEqual({ ok: 1 })
+    expect(sleep).toHaveBeenCalledWith(1000)
+  })
+
+  it('AbortError is rethrown without retry', async () => {
+    const abort = new DOMException('aborted', 'AbortError')
+    const f = vi.fn().mockRejectedValueOnce(abort)
+    const { client, sleep } = mk(f)
+    await expect(client.get('/x')).rejects.toBe(abort)
+    expect(sleep).not.toHaveBeenCalled()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('caps Retry-After at 10s', async () => {
+    const f = vi.fn().mockResolvedValueOnce(rateLimited('3600')).mockResolvedValueOnce(res(200, {}))
+    const { client, sleep } = mk(f)
+    await client.get('/x')
+    expect(sleep).toHaveBeenCalledWith(10000)
+  })
 })
