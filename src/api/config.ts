@@ -2,7 +2,6 @@ import type { Lang } from './types'
 
 export const API_BASE = 'https://api.youversion.com/v1'
 export const APP_KEY_HEADER = 'X-YVP-App-Key'
-export const APP_KEY: string | undefined = import.meta.env.VITE_YVP_APP_KEY
 
 export const BP_ORG_ID = '6a4552c4-96eb-4df9-aa89-b2cae8db310d'
 

@@ -2,11 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BibleProject Videos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FBF7F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15171D" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Sample app: Bible passages paired with BibleProject videos, built on the YouVersion Platform." />
+    <title>Scripture + Video</title>
+    <!-- The Untitled Serif stylesheet is injected at runtime by src/app/main.tsx (it needs the app key). -->
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
