@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-embed
+.env
+.superpowers/
+.DS_Store
