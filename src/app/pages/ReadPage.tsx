@@ -45,8 +45,9 @@ function Reader({ ref_, parsed }: { ref_: string; parsed: NonNullable<ReturnType
   }, [client, bibleId, chapterUsfm, fetchKey, fetchTry])
 
   const current = loaded && loaded.key === fetchKey ? loaded : null
-  const html = current && 'html' in current ? current.html : null
+  const html = current && 'html' in current && bible ? current.html : null
   const chapterError = current && 'error' in current ? current.error : null
+  const attribution = bible ? bible.attribution || `${bible.abbreviation} · text provided by YouVersion` : ''
 
   // Scroll to the verse, or to the top when the chapter changes.
   const verse = parsed.verseStart
@@ -149,7 +150,7 @@ function Reader({ ref_, parsed }: { ref_: string; parsed: NonNullable<ReturnType
               // Trusted publisher HTML from the API, sanitized defensively in sanitizeHtml().
               dangerouslySetInnerHTML={{ __html: html }}
             />
-            {bible?.attribution && <p className="attribution">{bible.attribution}</p>}
+            <p className="attribution">{attribution}</p>
           </>
         )}
 

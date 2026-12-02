@@ -36,21 +36,43 @@ export function pickRailItems(items: Related, minGood = 6, cap = 24): Related {
   return out.slice(0, cap)
 }
 
-const DROP_TAGS = 'script,style,iframe,object,embed,link,meta,base,form'
+const ALLOWED_TAGS = new Set(
+  'div span p br em strong i b sup sub small h1 h2 h3 h4 h5 h6 blockquote ul ol li table thead tbody tr td th'.split(' '),
+)
+const ALLOWED_ATTRS = new Set(['class', 'v', 'id', 'data-usfm'])
+const DROP_WITH_CONTENT = new Set(['script', 'style', 'svg', 'math', 'iframe', 'object', 'embed', 'template', 'noscript'])
 
-/** Defensive sanitizer for trusted publisher HTML: strips script-ish elements, on* handlers and javascript: URLs. */
+function clean(parent: Node) {
+  for (const node of [...parent.childNodes]) {
+    if (node.nodeType === Node.TEXT_NODE) continue
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      node.parentNode?.removeChild(node)
+      continue
+    }
+    const el = node as Element
+    const tag = el.tagName.toLowerCase()
+    if (DROP_WITH_CONTENT.has(tag)) {
+      el.remove()
+      continue
+    }
+    clean(el)
+    if (!ALLOWED_TAGS.has(tag)) {
+      el.replaceWith(...el.childNodes)
+      continue
+    }
+    for (const attr of [...el.attributes]) {
+      if (!ALLOWED_ATTRS.has(attr.name.toLowerCase())) el.removeAttribute(attr.name)
+    }
+  }
+}
+
+/**
+ * Allowlist sanitizer for publisher HTML: unknown elements are unwrapped, script-like ones dropped
+ * with content, and only class/v/id/data-usfm attributes survive (no href, src or style).
+ */
 export function sanitizeHtml(html: string): string {
   const tpl = document.createElement('template')
   tpl.innerHTML = html
-  tpl.content.querySelectorAll(DROP_TAGS).forEach((el) => el.remove())
-  tpl.content.querySelectorAll('*').forEach((el) => {
-    for (const attr of [...el.attributes]) {
-      const name = attr.name.toLowerCase()
-      const val = attr.value.replace(/[\s\u0000-\u001f]/g, '').toLowerCase()
-      if (name.startsWith('on') || ((name === 'href' || name === 'src' || name === 'xlink:href') && /^(javascript|data):/.test(val))) {
-        el.removeAttribute(attr.name)
-      }
-    }
-  })
+  clean(tpl.content)
   return tpl.innerHTML
 }

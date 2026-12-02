@@ -48,13 +48,26 @@ describe('pickRailItems', () => {
 })
 
 describe('sanitizeHtml', () => {
-  it('strips scripts, handlers and javascript urls but keeps verse markup', () => {
-    const out = sanitizeHtml(
-      '<div class="p"><span class="yv-v" v="1" onclick="x()"></span><span class="yv-vlbl">1</span> Hi<script>alert(1)</script><a href="javascript:alert(1)">a</a><img src=x onerror="y()"></div>',
-    )
-    expect(out).not.toMatch(/script|onclick|onerror|javascript:/i)
-    expect(out).toContain('class="yv-v"')
-    expect(out).toContain('v="1"')
-    expect(out).toContain('Hi')
+  it('drops script (any case) and removes handlers', () => {
+    expect(sanitizeHtml('<div>a<script>alert(1)</script><SCRIPT>x()</SCRIPT>b</div>')).toBe('<div>ab</div>')
+    expect(sanitizeHtml('<div onclick="x()" class="p">a</div>')).toBe('<div class="p">a</div>')
+  })
+  it('removes svg animation vectors', () => {
+    const out = sanitizeHtml('<div><svg><a><animate attributeName="href" values="javascript:alert(1)"/></a></svg>ok</div>')
+    expect(out).toBe('<div>ok</div>')
+  })
+  it('removes remote images', () => {
+    expect(sanitizeHtml('<div><img src=//x>t</div>')).toBe('<div>t</div>')
+  })
+  it('keeps link text but drops the link', () => {
+    const out = sanitizeHtml('<div><a href="java&#9;script:alert(1)">text</a></div>')
+    expect(out).toBe('<div>text</div>')
+  })
+  it('drops style attrs and elements', () => {
+    expect(sanitizeHtml('<div style="x">a<style>*{}</style></div>')).toBe('<div>a</div>')
+  })
+  it('round-trips real verse markup', () => {
+    const h = '<div class="p"><span class="yv-v" v="1"></span><span class="yv-vlbl">1</span> text <span class="nd">Lord</span></div>'
+    expect(sanitizeHtml(h)).toBe(h)
   })
 })

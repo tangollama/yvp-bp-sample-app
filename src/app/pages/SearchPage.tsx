@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import type { Video } from '../../api/types'
+import { RateLimitError } from '../../api/http'
 import { getPassage } from '../../api/bibles'
 import { searchAll } from '../../api/search'
 import { formatRef, parseRef, toUsfm } from '../../api/usfm'
@@ -17,7 +18,7 @@ type State =
 export default function SearchPage() {
   const [params] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
-  const { client, catalog, lang, bibleId, error: ctxError, reload } = useLang()
+  const { client, catalog, lang, bibleId, error: ctxError, reload, bible } = useLang()
   const [state, setState] = useState<State | null>(null)
   const [playing, setPlaying] = useState<Video | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -97,6 +98,11 @@ export default function SearchPage() {
                   </li>
                 ))}
               </ul>
+              {bible && (
+                <p className="attribution">
+                  {bible.attribution || `${bible.abbreviation} · text provided by YouVersion`}
+                </p>
+              )}
             </div>
           )}
         </>
@@ -108,12 +114,13 @@ export default function SearchPage() {
 
 /** One verse result; fetches its text only once it scrolls into view. */
 function VerseRow({ usfm }: { usfm: string }) {
-  const { client, bibleId, bookName } = useLang()
+  const { client, bibleId, bookName, bible } = useLang()
   const ref = parseRef(usfm)
   const el = useRef<HTMLAnchorElement>(null)
   const [visible, setVisible] = useState(false)
   const [text, setText] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<Error | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     const node = el.current
@@ -133,18 +140,18 @@ function VerseRow({ usfm }: { usfm: string }) {
   }, [])
 
   useEffect(() => {
-    if (!visible) return
+    if (!visible || !bible) return
     let live = true
     setText(null)
-    setFailed(false)
+    setFailure(null)
     getPassage(client, bibleId, usfm).then(
       (p) => live && setText(p.text),
-      () => live && setFailed(true),
+      (e) => live && setFailure(e instanceof Error ? e : new Error(String(e))),
     )
     return () => {
       live = false
     }
-  }, [visible, client, bibleId, usfm])
+  }, [visible, bible, client, bibleId, usfm, attempt])
 
   const label = ref ? formatRef(ref, bookName) : usfm
   const chapter = ref ? `${ref.book}.${ref.chapterStart ?? 1}` : null
@@ -153,8 +160,21 @@ function VerseRow({ usfm }: { usfm: string }) {
       <span className="verse-row__ref">{label}</span>
       {text !== null ? (
         <span className="verse-row__text scripture">{text}</span>
-      ) : failed ? (
-        <span className="verse-row__text verse-row__text--muted">Text unavailable. Open the chapter to read it.</span>
+      ) : failure ? (
+        <span className="verse-row__text verse-row__text--muted">
+          {failure instanceof RateLimitError ? 'Busy' : 'Text unavailable'} —{' '}
+          <button
+            type="button"
+            className="verse-row__retry"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              setAttempt((n) => n + 1)
+            }}
+          >
+            retry
+          </button>
+        </span>
       ) : (
         <span className="verse-row__skeleton" aria-hidden="true" />
       )}
