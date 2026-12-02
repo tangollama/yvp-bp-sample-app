@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjacentChapter, chapterOf, pickRailItems, sanitizeHtml } from '../../src/app/chapter'
+import { adjacentChapter, chapterOf, clampChapter, highlightVerses, pickRailItems, sanitizeHtml } from '../../src/app/chapter'
 import type { ParsedRef, Video } from '../../src/api/types'
 
 describe('adjacentChapter', () => {
@@ -69,5 +69,46 @@ describe('sanitizeHtml', () => {
   it('round-trips real verse markup', () => {
     const h = '<div class="p"><span class="yv-v" v="1"></span><span class="yv-vlbl">1</span> text <span class="nd">Lord</span></div>'
     expect(sanitizeHtml(h)).toBe(h)
+  })
+})
+
+describe('highlightVerses', () => {
+  const chapter = () => {
+    const el = document.createElement('div')
+    el.innerHTML = [1, 2, 3, 5].map((v) => `<span class="yv-v" v="${v}"></span><span>t${v}</span>`).join('')
+    return el
+  }
+  const hits = (el: HTMLElement) => [...el.querySelectorAll('.yv-hit')].map((e) => e.textContent)
+
+  it('highlights the range and returns the start marker', () => {
+    const el = chapter()
+    const m = highlightVerses(el, 2, 3)
+    expect(m?.getAttribute('v')).toBe('2')
+    expect(hits(el)).toEqual(['t2', 't3'])
+  })
+
+  it('caps a huge end at the highest marker in the chapter (no runaway loop)', () => {
+    const el = chapter()
+    const t = Date.now()
+    highlightVerses(el, 1, 999_999_999)
+    expect(Date.now() - t).toBeLessThan(200)
+    expect(hits(el)).toEqual(['t1', 't2', 't3', 't5'])
+  })
+
+  it('returns null and highlights nothing when the start verse is missing', () => {
+    const el = chapter()
+    expect(highlightVerses(el, 40, 50)).toBeNull()
+    expect(hits(el)).toEqual([])
+  })
+})
+
+describe('clampChapter', () => {
+  it('clamps to the book\'s last chapter', () => {
+    expect(clampChapter('GEN', 99)).toBe(50)
+    expect(clampChapter('GEN', 3)).toBe(3)
+    expect(clampChapter('GEN', 0)).toBe(1)
+  })
+  it('leaves unknown books alone', () => {
+    expect(clampChapter('XYZ', 7)).toBe(7)
   })
 })

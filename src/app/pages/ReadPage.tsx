@@ -5,7 +5,7 @@ import { BOOKS } from '../../api/books'
 import { getChapterHtml } from '../../api/bibles'
 import { relatedVideos } from '../../api/match'
 import { parseRef } from '../../api/usfm'
-import { adjacentChapter, chapterOf, pickRailItems, sanitizeHtml } from '../chapter'
+import { adjacentChapter, chapterOf, clampChapter, highlightVerses, pickRailItems, sanitizeHtml } from '../chapter'
 import ErrorState from '../components/ErrorState'
 import PlayerSheet from '../components/PlayerSheet'
 import VideoRail from '../components/VideoRail'
@@ -17,6 +17,10 @@ export default function ReadPage() {
   const { ref = '' } = useParams()
   const parsed = parseRef(ref)
   if (!parsed) return <Navigate to="/read/GEN.1" replace />
+  // Out-of-range chapter (e.g. GEN.99): go to the book's last chapter instead of a 404.
+  const { book, chapter } = chapterOf(parsed)
+  const clamped = clampChapter(book, chapter)
+  if (clamped !== chapter) return <Navigate to={`/read/${book}.${clamped}`} replace />
   return <Reader ref_={ref} parsed={parsed} />
 }
 
@@ -54,12 +58,9 @@ function Reader({ ref_, parsed }: { ref_: string; parsed: NonNullable<ReturnType
   useLayoutEffect(() => {
     if (!html || !body.current) return
     body.current.querySelectorAll('.yv-hit').forEach((el) => el.classList.remove('yv-hit'))
-    const end = parsed.verseEnd ?? verse
-    const marker = verse !== undefined ? body.current.querySelector<HTMLElement>(`.yv-v[v="${verse}"]`) : null
-    if (marker && verse !== undefined && end !== undefined) {
-      for (let v = verse; v <= end; v++) {
-        body.current.querySelector(`.yv-v[v="${v}"]`)?.nextElementSibling?.classList.add('yv-hit')
-      }
+    // highlightVerses caps the range at the chapter's last verse marker.
+    const marker = verse !== undefined ? highlightVerses(body.current, verse, parsed.verseEnd ?? verse) : null
+    if (marker) {
       const target = (marker.nextElementSibling as HTMLElement | null) ?? marker
       target.scrollIntoView({ block: 'center' })
     } else {
@@ -77,7 +78,9 @@ function Reader({ ref_, parsed }: { ref_: string; parsed: NonNullable<ReturnType
 
   return (
     <div className="read-layout">
-      <article className="passage">
+      {/* DOM order head -> rail -> passage: the strip sits under the heading on mobile;
+          at >= 900px grid areas put the rail in a sticky right column. */}
+      <header className="passage-head">
         <div className="reader-nav">
           <button
             type="button"
@@ -133,7 +136,13 @@ function Reader({ ref_, parsed }: { ref_: string; parsed: NonNullable<ReturnType
         <h1 className="passage__heading">
           {bookName(cur.book)} {cur.chapter}
         </h1>
-
+      </header>
+      {catalog ? (
+        <VideoRail items={items} seed={ref_} onPlay={setPlaying} />
+      ) : (
+        <div className="rail rail--loading" aria-busy="true" />
+      )}
+      <article className="passage" aria-label={`${bookName(cur.book)} ${cur.chapter}`}>
         {chapterError ? (
           <ErrorState error={chapterError} onRetry={() => (setLoaded(null), setFetchTry((n) => n + 1))} />
         ) : html === null ? (
@@ -167,11 +176,6 @@ function Reader({ ref_, parsed }: { ref_: string; parsed: NonNullable<ReturnType
           </div>
         )}
       </article>
-      {catalog ? (
-        <VideoRail items={items} seed={ref_} onPlay={setPlaying} />
-      ) : (
-        <div className="rail rail--loading" aria-busy="true" />
-      )}
       <PlayerSheet video={playing} onClose={() => setPlaying(null)} />
     </div>
   )

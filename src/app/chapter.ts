@@ -23,6 +23,33 @@ export function chapterOf(r: ParsedRef): Chapter {
   return { book: r.book, chapter: r.chapterStart ?? 1 }
 }
 
+/** Chapter number clamped to 1..the book's chapter count (unknown books pass through). */
+export function clampChapter(book: string, chapter: number): number {
+  const max = BOOKS.find((b) => b.id === book)?.chapters
+  if (max === undefined) return chapter
+  return Math.min(Math.max(chapter, 1), max)
+}
+
+/**
+ * Mark the text after each `.yv-v[v]` marker from `start` to `end` with `yv-hit`.
+ * `end` is capped at the highest marker in `root`, so a crafted range like
+ * `1-999999999` stays bounded by the chapter. Returns the start marker, or null.
+ */
+export function highlightVerses(root: ParentNode, start: number, end: number): HTMLElement | null {
+  const marker = root.querySelector<HTMLElement>(`.yv-v[v="${start}"]`)
+  if (!marker) return null
+  let last = start
+  root.querySelectorAll('.yv-v[v]').forEach((m) => {
+    const n = parseInt(m.getAttribute('v') ?? '', 10)
+    if (Number.isFinite(n) && n > last) last = n
+  })
+  const stop = Math.min(end, last)
+  for (let v = start; v <= stop; v++) {
+    root.querySelector(`.yv-v[v="${v}"]`)?.nextElementSibling?.classList.add('yv-hit')
+  }
+  return marker
+}
+
 type Related = ReturnType<typeof relatedVideos>
 
 /**
