@@ -56,7 +56,7 @@ cp .env.example .env
 
 States the element can show: no matching video, license needed (links to the license page), missing `app-key`, and a busy message with a Retry button when rate limited.
 
-Run `npm run build:embed` and host the whole `dist-embed/` folder. Both files, `bp-video.js` and the hashed hls chunk (`hls-*.js`), must sit together in the same directory, since the player loads hls.js lazily. The embed builder uses `VITE_EMBED_BASE_URL` (default `http://localhost:5173`) as the base URL in the snippet it generates. The key in the snippet is visible to page visitors, so use a key intended for client-side use.
+Run `npm run build:embed` first. While `npm run dev` is running, the dev server then serves the built files from `dist-embed/` at its origin root, so the builder's default snippet URL `http://localhost:5173/bp-video.js` works as-is (rebuild the embed after changing `src/embed/`). To host elsewhere, copy both files in `dist-embed/` (`bp-video.js` and the hashed hls chunk `hls-*.js`) into the same directory, since the player loads hls.js lazily, and set `VITE_EMBED_BASE_URL` to that directory's URL; the embed builder uses it (default `http://localhost:5173`) as the base URL in the snippet it generates. The key in the snippet is visible to page visitors, so use a key intended for client-side use.
 
 ## How it works
 

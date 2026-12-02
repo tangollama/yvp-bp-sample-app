@@ -224,7 +224,9 @@ export default function EmbedPage() {
           </p>
         )}
         <p className="embed-snippet__hint">
-          Build the script with <code>npm run build:embed</code> and host <code>dist-embed/</code> at that URL.
+          Run <code>npm run build:embed</code> first — the dev server then serves <code>bp-video.js</code> from{' '}
+          <code>dist-embed/</code>. To host elsewhere, copy both files in <code>dist-embed/</code> and set{' '}
+          <code>VITE_EMBED_BASE_URL</code>.
         </p>
         <p className="embed-snippet__note">
           Each developer account must accept the BibleProject video license before its key returns videos:{' '}

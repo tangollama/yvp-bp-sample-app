@@ -84,6 +84,15 @@ describe('EmbedPage', () => {
     expect(previews[0].hasAttribute('show-text')).toBe(true)
   })
 
+  it('hint explains the dev server serves dist-embed and how to host elsewhere', async () => {
+    await render()
+    const hint = host.querySelector('.embed-snippet__hint')!.textContent!
+    expect(hint).toBe(
+      'Run npm run build:embed first — the dev server then serves bp-video.js from dist-embed/. ' +
+        'To host elsewhere, copy both files in dist-embed/ and set VITE_EMBED_BASE_URL.',
+    )
+  })
+
   it('invalid input shows an error and keeps the last good preview', async () => {
     await render()
     const input = host.querySelector<HTMLInputElement>('#embed-passage')!
