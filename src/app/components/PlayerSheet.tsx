@@ -8,11 +8,34 @@ import { useLang } from '../state/LangContext'
 import HlsVideo from './HlsVideo'
 
 const MAX_CHIPS = 8
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])'
+
+/** Keep Tab / Shift+Tab inside `container` (the dialog is aria-modal). */
+function trapTab(e: KeyboardEvent, container: HTMLElement | null) {
+  if (e.key !== 'Tab' || !container) return
+  const items = [...container.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  if (items.length === 0) return
+  const first = items[0]
+  const last = items[items.length - 1]
+  const active = document.activeElement
+  if (!container.contains(active)) {
+    e.preventDefault()
+    ;(e.shiftKey ? last : first).focus()
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
 
 /** Bottom sheet on mobile, centered modal at >= 900px. Renders nothing when `video` is null. */
 export default function PlayerSheet({ video, onClose }: { video: Video | null; onClose(): void }) {
   const { bookName } = useLang()
   const closeBtn = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   const [showAll, setShowAll] = useState(false)
   // Keep the latest onClose without re-running the open/close effect when callers pass an inline function.
   const onCloseRef = useRef(onClose)
@@ -24,7 +47,10 @@ export default function PlayerSheet({ video, onClose }: { video: Video | null; o
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCloseRef.current()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRef.current()
+      else trapTab(e, dialog.current)
+    }
     document.addEventListener('keydown', onKey)
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -45,6 +71,7 @@ export default function PlayerSheet({ video, onClose }: { video: Video | null; o
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div
+        ref={dialog}
         className="sheet"
         role="dialog"
         aria-modal="true"
