@@ -4,3 +4,10 @@ dist-embed
 .env
 .superpowers/
 .DS_Store
+
+# Vite defaults
+*.local
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea
